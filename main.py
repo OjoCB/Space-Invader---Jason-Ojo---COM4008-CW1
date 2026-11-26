@@ -6,6 +6,7 @@ screen = pygame.display.set_mode((600, 600))
 pygame.display.set_caption("Space Invaders")
 clock = pygame.time.Clock()
 font = pygame.font.Font(None, 30)   # text for score
+big_font = pygame.font.Font(None, 60)   # big text for win/lose
 
 # draws the alien pictures
 def make_alien_picture(kind):
@@ -95,21 +96,28 @@ baby = ("baby", 10, 1)          # weakest
 rows = [boss, captain, drone, baby, baby]   # top row to bottom row
 
 # alien spawner - 5 rows of 8
-aliens = pygame.sprite.Group()
-for row in range(5):
-    kind, points, health = rows[row]            # get this rows alien type
-    for column in range(8):
-        x = 60 + column * 60          # spaces them out sideways
-        y = 60 + row * 35             # spaces them out downwards
-        aliens.add(Alien(x, y, kind, points, health))
+def make_aliens():
+    aliens = pygame.sprite.Group()
+    for row in range(5):
+        kind, points, health = rows[row]            # get this rows alien type
+        for column in range(8):
+            x = 60 + column * 60          # spaces them out sideways
+            y = 60 + row * 35             # spaces them out downwards
+            aliens.add(Alien(x, y, kind, points, health))
+    return aliens                         # hand back the full fleet
 
 # barrier spawner - 4 barriers
-barriers = pygame.sprite.Group()
-for b in range(4):
-    left = 42 + b * 150                 # spaces the barriers out
-    for row in range(6):                # 6 blocks tall
-        for column in range(11):        # 11 blocks wide
-            barriers.add(BarrierBlock(left + column * 6, 460 + row * 6))   # add a block
+def make_barriers():
+    barriers = pygame.sprite.Group()
+    for b in range(4):
+        left = 42 + b * 150                 # spaces the barriers out
+        for row in range(6):                # 6 blocks tall
+            for column in range(11):        # 11 blocks wide
+                barriers.add(BarrierBlock(left + column * 6, 460 + row * 6))   # add a block
+    return barriers                         # hand back all the blocks
+
+aliens = make_aliens()       # spawn aliens
+barriers = make_barriers()   # spawn barriers
 
 player_x = 300
 lives = 3               # how many lives
@@ -125,6 +133,8 @@ score = 0                         # players score
 alien_bullets = pygame.sprite.Group()   # all the alien bullets
 next_alien_shot = 1000                  # when aliens can shoot next
 
+game_state = "playing"    # playing, won or lost
+
 running = True
 
 while running:   # game loop, runs every frame till window closed
@@ -133,6 +143,35 @@ while running:   # game loop, runs every frame till window closed
     for event in pygame.event.get():
         if event.type == pygame.QUIT:   # made X close window
             running = False
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_r and game_state != "playing":
+            # restart - put everything back to the start
+            aliens = make_aliens()          # new aliens
+            barriers = make_barriers()      # new barriers
+            bullets.empty()                 # clear my bullets
+            alien_bullets.empty()           # clear alien bullets
+            player_x = 300                  # back to middle
+            lives = 3                       # full lives
+            score = 0                       # score back to 0
+            fleet_direction = 1             # aliens go right again
+            safe_until = 0
+            game_state = "playing"          # start playing again
+
+    # win or lose screen
+    if game_state != "playing":
+        screen.fill((10, 12, 24))
+        if game_state == "won":
+            title = big_font.render("YOU WIN!", True, (80, 220, 140))     # green
+        else:
+            title = big_font.render("GAME OVER", True, (230, 40, 40))     # red
+        screen.blit(title, title.get_rect(center=(300, 240)))             # middle of screen
+        final = font.render("Score: " + str(score), True, (255, 255, 255))   # final score
+        screen.blit(final, final.get_rect(center=(300, 300)))
+        again = font.render("Press R to play again", True, (255, 255, 255))   # restart text
+        screen.blit(again, again.get_rect(center=(300, 340)))
+        pygame.display.flip()
+        clock.tick(60)
+        continue             # skip the rest of the loop, game is paused
+
     keys = pygame.key.get_pressed()
 
     # shooting
@@ -203,7 +242,12 @@ while running:   # game loop, runs every frame till window closed
 
     # out of lives
     if lives <= 0:
-        running = False      # game over (proper screen in level 11)
+        game_state = "lost"      # no lives left
+
+    # aliens reach the player
+    for alien in aliens:
+        if alien.rect.bottom >= 540:   # got down to the player
+            game_state = "lost"
 
     # bullet hits alien - bullet deleted, alien loses health
     hits = pygame.sprite.groupcollide(aliens, bullets, False, True)
@@ -212,6 +256,10 @@ while running:   # game loop, runs every frame till window closed
         if alien.health <= 0:                                  # dead
             score = score + alien.points                       # get its points
             alien.kill()                                       # delete it
+
+    # all aliens dead
+    if len(aliens) == 0:
+        game_state = "won"       # killed them all
 
     # drawing stuff
     screen.fill((10, 12, 24))
