@@ -180,9 +180,9 @@ while running:   # game loop, runs every frame till window closed
         next_shot = pygame.time.get_ticks() + 250     # wait 0.25 sec before next one
 
     # movement section/ out of bound
-    if keys[pygame.K_LEFT]:
+    if keys[pygame.K_LEFT] or keys[pygame.K_a]:     # left arrow or A
         player_x = player_x - 5
-    if keys[pygame.K_RIGHT]:
+    if keys[pygame.K_RIGHT] or keys[pygame.K_d]:    # right arrow or D
         player_x = player_x + 5
     if player_x < 20:        # left wall
         player_x = 20
