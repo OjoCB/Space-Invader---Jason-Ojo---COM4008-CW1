@@ -6,13 +6,51 @@ pygame.display.set_caption("Space Invaders")
 clock = pygame.time.Clock()
 font = pygame.font.Font(None, 30)   # text for score
 
+# draws the alien pictures
+def make_alien_picture(kind):
+    picture = pygame.Surface((30, 20), pygame.SRCALPHA)   # see through background
+
+    if kind == "boss":                   # red, pointy head
+        colour = (230, 40, 40)
+        pygame.draw.polygon(picture, colour, [(15, 0), (27, 10), (3, 10)])   # head
+        pygame.draw.rect(picture, colour, (5, 10, 20, 5))                    # body
+        pygame.draw.rect(picture, colour, (3, 15, 5, 5))                     # left leg
+        pygame.draw.rect(picture, colour, (22, 15, 5, 5))                    # right leg
+
+    elif kind == "captain":              # purple, horns
+        colour = (170, 80, 255)
+        pygame.draw.rect(picture, colour, (5, 5, 20, 12))     # body
+        pygame.draw.rect(picture, colour, (5, 0, 4, 5))       # left horn
+        pygame.draw.rect(picture, colour, (21, 0, 4, 5))      # right horn
+        pygame.draw.rect(picture, colour, (2, 17, 6, 3))      # left foot
+        pygame.draw.rect(picture, colour, (22, 17, 6, 3))     # right foot
+
+    elif kind == "drone":                # blue, claws
+        colour = (90, 200, 255)
+        pygame.draw.rect(picture, colour, (4, 4, 22, 11))     # body
+        pygame.draw.rect(picture, colour, (0, 8, 4, 8))       # left claw
+        pygame.draw.rect(picture, colour, (26, 8, 4, 8))      # right claw
+        pygame.draw.rect(picture, colour, (7, 15, 4, 5))      # left leg
+        pygame.draw.rect(picture, colour, (19, 15, 4, 5))     # right leg
+
+    else:                                # baby, yellow, round
+        colour = (255, 210, 70)
+        pygame.draw.ellipse(picture, colour, (1, 0, 28, 15))  # round head
+        for leg_x in [2, 9, 16, 23]:                          # 4 little legs
+            pygame.draw.rect(picture, colour, (leg_x, 14, 4, 6))
+
+    pygame.draw.rect(picture, (10, 12, 24), (9, 6, 4, 3))     # left eye
+    pygame.draw.rect(picture, (10, 12, 24), (17, 6, 4, 3))    # right eye
+    return picture
+
 # main class alien stuff
 class Alien(pygame.sprite.Sprite):
-    def __init__(self, x, y, colour):
+    def __init__(self, x, y, kind, points, health):
         super().__init__()
-        self.image = pygame.Surface((30, 20))   # alien body
-        self.image.fill(colour)                 # colour it in
+        self.image = make_alien_picture(kind)          # alien picture
         self.rect = self.image.get_rect(topleft=(x, y))   # hitbox + spawn spot
+        self.points = points                           # how much its worth
+        self.health = health                           # how many hits to kill
 
 # bullet stuff
 class Bullet(pygame.sprite.Sprite):
@@ -27,11 +65,21 @@ class Bullet(pygame.sprite.Sprite):
         if self.rect.bottom < 0:                # gone off top of screen
             self.kill()                         # delete it
 
-# alien spawner
+# alien types - kind, points, health
+boss = ("boss", 30, 4)          # strongest
+captain = ("captain", 25, 3)    # tough
+drone = ("drone", 20, 2)        # medium
+baby = ("baby", 10, 1)          # weakest
+rows = [boss, captain, drone, baby, baby]   # top row to bottom row
+
+# alien spawner - 5 rows of 8
 aliens = pygame.sprite.Group()
-for column in range(8):
-    x = 60 + column * 60          # spaces them out
-    aliens.add(Alien(x, 80, (200, 80, 255)))
+for row in range(5):
+    kind, points, health = rows[row]            # get this rows alien type
+    for column in range(8):
+        x = 60 + column * 60          # spaces them out sideways
+        y = 60 + row * 35             # spaces them out downwards
+        aliens.add(Alien(x, y, kind, points, health))
 
 player_x = 300
 
@@ -81,9 +129,13 @@ while running:   # game loop, runs every frame till window closed
 
     bullets.update()         # move bullets
 
-    # bullet hits alien
-    hits = pygame.sprite.groupcollide(aliens, bullets, True, True)   # deletes both
-    score = score + len(hits) * 10                                   # 10 points each
+    # bullet hits alien - bullet deleted, alien loses health
+    hits = pygame.sprite.groupcollide(aliens, bullets, False, True)
+    for alien, bullets_that_hit in hits.items():
+        alien.health = alien.health - len(bullets_that_hit)   # take damage
+        if alien.health <= 0:                                  # dead
+            score = score + alien.points                       # get its points
+            alien.kill()                                       # delete it
 
     # drawing stuff
     screen.fill((10, 12, 24))
