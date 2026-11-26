@@ -115,6 +115,16 @@ while running:   # game loop, runs every frame till window closed
     if player_x > 580:       # right wall
         player_x = 580
 
+    # aliens speed up the less there are
+    if len(aliens) < 10:
+        fleet_speed = 4      # nearly all dead, fastest
+    elif len(aliens) < 20:
+        fleet_speed = 3
+    elif len(aliens) < 30:
+        fleet_speed = 2
+    else:
+        fleet_speed = 1      # loads left, slowest
+
     # alien movement
     for alien in aliens:     # moves all aliens
         alien.rect.x = alien.rect.x + fleet_speed * fleet_direction
