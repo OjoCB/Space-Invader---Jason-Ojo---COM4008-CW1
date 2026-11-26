@@ -89,7 +89,7 @@ class BarrierBlock(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(topleft=(x, y))   # hitbox + where it goes
 
 # alien types - kind, points, health
-boss = ("boss", 30, 4)          # strongest
+boss = ("boss", 30, 3)          # strongest, nerfed from 4 hits to 3
 captain = ("captain", 25, 3)    # tough
 drone = ("drone", 20, 2)        # medium
 baby = ("baby", 10, 1)          # weakest
@@ -175,7 +175,7 @@ while running:   # game loop, runs every frame till window closed
     keys = pygame.key.get_pressed()
 
     # shooting
-    if keys[pygame.K_SPACE] and pygame.time.get_ticks() >= next_shot:
+    if (keys[pygame.K_SPACE] or pygame.mouse.get_pressed()[0]) and pygame.time.get_ticks() >= next_shot:   # space or left click
         bullets.add(Bullet(player_x, 540))            # new bullet
         next_shot = pygame.time.get_ticks() + 250     # wait 0.25 sec before next one
 
