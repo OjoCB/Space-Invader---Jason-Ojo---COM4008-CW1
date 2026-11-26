@@ -1,4 +1,5 @@
 import pygame
+import random
 
 pygame.init()
 screen = pygame.display.set_mode((600, 600))
@@ -65,6 +66,19 @@ class Bullet(pygame.sprite.Sprite):
         if self.rect.bottom < 0:                # gone off top of screen
             self.kill()                         # delete it
 
+# alien bullet stuff
+class AlienBullet(pygame.sprite.Sprite):
+    def __init__(self, x, y):
+        super().__init__()
+        self.image = pygame.Surface((4, 12))    # thin bullet
+        self.image.fill((255, 80, 80))          # red so you can tell its theirs
+        self.rect = self.image.get_rect(midtop=(x, y))   # spawns under the alien
+
+    def update(self):
+        self.rect.y = self.rect.y + 5           # goes down
+        if self.rect.top > 600:                 # gone off bottom of screen
+            self.kill()                         # delete it
+
 # alien types - kind, points, health
 boss = ("boss", 30, 4)          # strongest
 captain = ("captain", 25, 3)    # tough
@@ -89,6 +103,9 @@ fleet_speed = 1         # alien speed
 bullets = pygame.sprite.Group()   # all the bullets
 next_shot = 0                     # when you can shoot again
 score = 0                         # players score
+
+alien_bullets = pygame.sprite.Group()   # all the alien bullets
+next_alien_shot = 1000                  # when aliens can shoot next
 
 running = True
 
@@ -137,7 +154,18 @@ while running:   # game loop, runs every frame till window closed
                 a.rect.y = a.rect.y + 20                    # all drop down
             break                                           # stops double flip
 
+    # aliens shoot back
+    if pygame.time.get_ticks() >= next_alien_shot and len(aliens) > 0:
+        picked = random.choice(aliens.sprites())          # pick a random alien
+        shooter = picked
+        for alien in aliens:                              # find lowest one in that column
+            if alien.rect.x == picked.rect.x and alien.rect.bottom > shooter.rect.bottom:
+                shooter = alien
+        alien_bullets.add(AlienBullet(shooter.rect.centerx, shooter.rect.bottom))   # fire
+        next_alien_shot = pygame.time.get_ticks() + random.randint(400, 1100)   # random wait
+
     bullets.update()         # move bullets
+    alien_bullets.update()   # move alien bullets
 
     # bullet hits alien - bullet deleted, alien loses health
     hits = pygame.sprite.groupcollide(aliens, bullets, False, True)
@@ -151,6 +179,7 @@ while running:   # game loop, runs every frame till window closed
     screen.fill((10, 12, 24))
     aliens.draw(screen)      # draw aliens
     bullets.draw(screen)     # draw bullets
+    alien_bullets.draw(screen)   # draw alien bullets
     pygame.draw.rect(screen, (80, 220, 140), (player_x - 20, 540, 40, 20))
     score_text = font.render("Score: " + str(score), True, (255, 255, 255))   # make the text
     screen.blit(score_text, (10, 10))                                         # put it top left
