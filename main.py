@@ -4,6 +4,7 @@ pygame.init()
 screen = pygame.display.set_mode((600, 600))
 pygame.display.set_caption("Space Invaders")
 clock = pygame.time.Clock()
+font = pygame.font.Font(None, 30)   # text for score
 
 # main class alien stuff
 class Alien(pygame.sprite.Sprite):
@@ -39,6 +40,7 @@ fleet_speed = 1         # alien speed
 
 bullets = pygame.sprite.Group()   # all the bullets
 next_shot = 0                     # when you can shoot again
+score = 0                         # players score
 
 running = True
 
@@ -79,11 +81,17 @@ while running:   # game loop, runs every frame till window closed
 
     bullets.update()         # move bullets
 
+    # bullet hits alien
+    hits = pygame.sprite.groupcollide(aliens, bullets, True, True)   # deletes both
+    score = score + len(hits) * 10                                   # 10 points each
+
     # drawing stuff
     screen.fill((10, 12, 24))
     aliens.draw(screen)      # draw aliens
     bullets.draw(screen)     # draw bullets
     pygame.draw.rect(screen, (80, 220, 140), (player_x - 20, 540, 40, 20))
+    score_text = font.render("Score: " + str(score), True, (255, 255, 255))   # make the text
+    screen.blit(score_text, (10, 10))                                         # put it top left
 
     # 60 fps
     pygame.display.flip()
