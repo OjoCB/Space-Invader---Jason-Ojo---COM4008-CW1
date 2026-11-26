@@ -79,6 +79,14 @@ class AlienBullet(pygame.sprite.Sprite):
         if self.rect.top > 600:                 # gone off bottom of screen
             self.kill()                         # delete it
 
+# barrier block stuff
+class BarrierBlock(pygame.sprite.Sprite):
+    def __init__(self, x, y):
+        super().__init__()
+        self.image = pygame.Surface((6, 6))     # tiny square
+        self.image.fill((60, 220, 90))          # green
+        self.rect = self.image.get_rect(topleft=(x, y))   # hitbox + where it goes
+
 # alien types - kind, points, health
 boss = ("boss", 30, 4)          # strongest
 captain = ("captain", 25, 3)    # tough
@@ -94,6 +102,14 @@ for row in range(5):
         x = 60 + column * 60          # spaces them out sideways
         y = 60 + row * 35             # spaces them out downwards
         aliens.add(Alien(x, y, kind, points, health))
+
+# barrier spawner - 4 barriers
+barriers = pygame.sprite.Group()
+for b in range(4):
+    left = 42 + b * 150                 # spaces the barriers out
+    for row in range(6):                # 6 blocks tall
+        for column in range(11):        # 11 blocks wide
+            barriers.add(BarrierBlock(left + column * 6, 460 + row * 6))   # add a block
 
 player_x = 300
 lives = 3               # how many lives
@@ -169,6 +185,11 @@ while running:   # game loop, runs every frame till window closed
     bullets.update()         # move bullets
     alien_bullets.update()   # move alien bullets
 
+    # barriers getting broken
+    pygame.sprite.groupcollide(barriers, bullets, True, True)         # my bullets break blocks
+    pygame.sprite.groupcollide(barriers, alien_bullets, True, True)   # alien bullets break blocks
+    pygame.sprite.groupcollide(barriers, aliens, True, False)         # aliens crush blocks
+
     # alien bullet hits player
     player_rect = pygame.Rect(player_x - 20, 540, 40, 20)   # players hitbox
     if pygame.time.get_ticks() >= safe_until:                # not safe anymore
@@ -182,7 +203,7 @@ while running:   # game loop, runs every frame till window closed
 
     # out of lives
     if lives <= 0:
-        running = False      # game over 
+        running = False      # game over (proper screen in level 11)
 
     # bullet hits alien - bullet deleted, alien loses health
     hits = pygame.sprite.groupcollide(aliens, bullets, False, True)
@@ -194,6 +215,7 @@ while running:   # game loop, runs every frame till window closed
 
     # drawing stuff
     screen.fill((10, 12, 24))
+    barriers.draw(screen)    # draw barriers
     aliens.draw(screen)      # draw aliens
     bullets.draw(screen)     # draw bullets
     alien_bullets.draw(screen)   # draw alien bullets
