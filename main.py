@@ -96,6 +96,8 @@ for row in range(5):
         aliens.add(Alien(x, y, kind, points, health))
 
 player_x = 300
+lives = 3               # how many lives
+safe_until = 0          # cant get hit till this time (after respawn)
 
 fleet_direction = 1     # 1 right, -1 left
 fleet_speed = 1         # alien speed
@@ -167,6 +169,21 @@ while running:   # game loop, runs every frame till window closed
     bullets.update()         # move bullets
     alien_bullets.update()   # move alien bullets
 
+    # alien bullet hits player
+    player_rect = pygame.Rect(player_x - 20, 540, 40, 20)   # players hitbox
+    if pygame.time.get_ticks() >= safe_until:                # not safe anymore
+        for alien_bullet in alien_bullets:
+            if alien_bullet.rect.colliderect(player_rect):   # got hit
+                lives = lives - 1                            # lose a life
+                alien_bullets.empty()                        # clear all alien bullets
+                player_x = 300                               # respawn in middle
+                safe_until = pygame.time.get_ticks() + 1500  # 1.5 sec safe time
+                break                                        # only lose 1 life
+
+    # out of lives
+    if lives <= 0:
+        running = False      # game over 
+
     # bullet hits alien - bullet deleted, alien loses health
     hits = pygame.sprite.groupcollide(aliens, bullets, False, True)
     for alien, bullets_that_hit in hits.items():
@@ -180,9 +197,13 @@ while running:   # game loop, runs every frame till window closed
     aliens.draw(screen)      # draw aliens
     bullets.draw(screen)     # draw bullets
     alien_bullets.draw(screen)   # draw alien bullets
-    pygame.draw.rect(screen, (80, 220, 140), (player_x - 20, 540, 40, 20))
+    blinking = pygame.time.get_ticks() < safe_until and (pygame.time.get_ticks() // 100) % 2 == 0
+    if not blinking:         # flashes while safe
+        pygame.draw.rect(screen, (80, 220, 140), (player_x - 20, 540, 40, 20))
     score_text = font.render("Score: " + str(score), True, (255, 255, 255))   # make the text
     screen.blit(score_text, (10, 10))                                         # put it top left
+    lives_text = font.render("Lives: " + str(lives), True, (255, 255, 255))   # lives text
+    screen.blit(lives_text, (500, 10))                                        # put it top right
 
     # 60 fps
     pygame.display.flip()
