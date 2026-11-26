@@ -1,5 +1,6 @@
 import pygame
 import random
+from rules import get_fleet_speed, keep_in_bounds, take_damage, check_game_state   # my game rules
 
 pygame.init()
 screen = pygame.display.set_mode((600, 600))
@@ -184,20 +185,10 @@ while running:   # game loop, runs every frame till window closed
         player_x = player_x - 5
     if keys[pygame.K_RIGHT] or keys[pygame.K_d]:    # right arrow or D
         player_x = player_x + 5
-    if player_x < 20:        # left wall
-        player_x = 20
-    if player_x > 580:       # right wall
-        player_x = 580
+    player_x = keep_in_bounds(player_x)       # walls
 
     # aliens speed up the less there are
-    if len(aliens) < 10:
-        fleet_speed = 4      # nearly all dead, fastest
-    elif len(aliens) < 20:
-        fleet_speed = 3
-    elif len(aliens) < 30:
-        fleet_speed = 2
-    else:
-        fleet_speed = 1      # loads left, slowest
+    fleet_speed = get_fleet_speed(len(aliens))
 
     # alien movement
     for alien in aliens:     # moves all aliens
@@ -240,26 +231,22 @@ while running:   # game loop, runs every frame till window closed
                 safe_until = pygame.time.get_ticks() + 1500  # 1.5 sec safe time
                 break                                        # only lose 1 life
 
-    # out of lives
-    if lives <= 0:
-        game_state = "lost"      # no lives left
-
     # aliens reach the player
+    reached = False
     for alien in aliens:
         if alien.rect.bottom >= 540:   # got down to the player
-            game_state = "lost"
+            reached = True
 
     # bullet hits alien - bullet deleted, alien loses health
     hits = pygame.sprite.groupcollide(aliens, bullets, False, True)
     for alien, bullets_that_hit in hits.items():
-        alien.health = alien.health - len(bullets_that_hit)   # take damage
+        alien.health = take_damage(alien.health, len(bullets_that_hit))   # take damage
         if alien.health <= 0:                                  # dead
             score = score + alien.points                       # get its points
             alien.kill()                                       # delete it
 
-    # all aliens dead
-    if len(aliens) == 0:
-        game_state = "won"       # killed them all
+    # won, lost or still playing
+    game_state = check_game_state(lives, len(aliens), reached)
 
     # drawing stuff
     screen.fill((10, 12, 24))
